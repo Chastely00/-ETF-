@@ -33,6 +33,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { setTimeout as delay } from 'node:timers/promises';
 
 // ============ 型別定義 ============
 
@@ -224,25 +225,29 @@ function parseEtfEntry(raw: RawEtfEntry): ParsedEtfRecord | null {
  * 「這次沒抓到就跳過，不動既有檔案」，而不是寫入壞資料。
  */
 async function fetchAllEtfData(): Promise<ParsedEtfRecord[]> {
-  const url = `${SOURCE_URL}?_=${Date.now()}`;
-
+  const retryDelays = [2_000, 4_000];
   let rawText: string;
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Referer: REFERER,
-        Accept: 'application/json, text/plain, */*',
-      },
-    });
-    if (!res.ok) {
-      console.error(`❌ TWSE ETF 資料來源回應非 200：HTTP ${res.status}`);
-      return [];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${SOURCE_URL}?_=${Date.now()}`, {
+        signal: AbortSignal.timeout(15_000),
+        headers: {
+          'User-Agent': USER_AGENT,
+          Referer: REFERER,
+          Accept: 'application/json, text/plain, */*',
+        },
+      });
+      if (!res.ok) {
+        console.error(`❌ TWSE ETF 資料來源回應非 200：HTTP ${res.status}`);
+        return [];
+      }
+      rawText = await res.text();
+      break;
+    } catch (error) {
+      console.error(`❌ 連線 TWSE ETF 資料來源失敗（第 ${attempt + 1}/${retryDelays.length + 1} 次）`, error);
+      if (attempt === retryDelays.length) return [];
+      await delay(retryDelays[attempt]);
     }
-    rawText = await res.text();
-  } catch (e: any) {
-    console.error(`❌ 連線 TWSE ETF 資料來源失敗：${e.message}`);
-    return [];
   }
 
   let parsed: AllEtfResponse;

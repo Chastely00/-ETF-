@@ -2,7 +2,7 @@ name: Daily ETF Data Sync
 
 on:
   schedule:
-    # 台灣時間每天 07:03 = UTC 23:03
+    # 台灣時間每天 05:12 = UTC 前一天 21:12
     - cron: "12 21 * * *"
   workflow_dispatch:
 
@@ -15,14 +15,15 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm install
