@@ -225,7 +225,7 @@ function parseEtfEntry(raw: RawEtfEntry): ParsedEtfRecord | null {
  * 「這次沒抓到就跳過，不動既有檔案」，而不是寫入壞資料。
  */
 async function fetchAllEtfData(): Promise<ParsedEtfRecord[]> {
-  const retryDelays = [2_000, 4_000];
+  const retryDelays = [2_000, 4_000, 5 * 60_000, 2_000];
   let rawText: string;
   for (let attempt = 0; ; attempt++) {
     try {
